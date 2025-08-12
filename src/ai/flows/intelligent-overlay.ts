@@ -67,7 +67,7 @@ const intelligentOverlayFlow = ai.defineFlow(
       model: 'googleai/gemini-2.0-flash-preview-image-generation',
       // The prompt is an array of parts: a text instruction and the two images.
       prompt: [
-        {text: `Using the user's image and the clothing item image, generate a new image that realistically shows the user wearing the clothing item.`},
+        {text: `Using the user's image and the clothing item image, generate a new image that realistically shows the user wearing the clothing item. IMPORTANT: Do not change the user's hairstyle, pose, or the background. The only change should be the clothing on the user.`},
         {media: {url: input.clothingItemDataUri}},
         {media: {url: input.userDataUri}},
       ],
