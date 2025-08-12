@@ -40,7 +40,8 @@ const prompt = ai.definePrompt({
   prompt: `You are an AI that specializes in realistically overlaying a clothing item onto a user's image.
 
   Given a clothing item image and a user image, determine the best placement, size, rotation, opacity, color correction, and/or local distortion of the clothing item to create a realistic "try-on" experience.
-  Return the final combined image as a base64-encoded image data URI.
+  The final image should be a PNG with a transparent background.
+  Return the final combined image as a base64-encoded PNG image data URI (e.g., 'data:image/png;base64,...').
 
   Clothing Item Image: {{media url=clothingItemDataUri}}
   User Image: {{media url=userDataUri}}`,
