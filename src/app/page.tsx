@@ -40,14 +40,20 @@ export default function Home() {
         clothingItemDataUri: clothingImage,
         userDataUri: userImage,
       });
-      setResultImage(result.overlayedImage);
+      console.log("AI Result:", result);
+      
+      if (result.overlayedImage && result.overlayedImage.startsWith('data:image')) {
+        setResultImage(result.overlayedImage);
+      } else {
+        throw new Error("Invalid image format received from AI.");
+      }
     } catch (error) {
       console.error("Overlay failed:", error);
       toast({
         variant: "destructive",
         title: "An Error Occurred",
         description:
-          "Failed to generate the virtual try-on. The AI might be busy, please try again.",
+          "Failed to generate the virtual try-on. The AI might be busy or returned an invalid response. Please try again.",
       });
     } finally {
       setIsLoading(false);
