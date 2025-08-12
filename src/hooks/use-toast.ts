@@ -1,3 +1,9 @@
+/**
+ * @fileoverview A custom React hook for managing and displaying toast notifications.
+ * Inspired by the react-hot-toast library, it provides a programmatic way to
+ * create, update, and dismiss toasts from anywhere in the application.
+ * It manages a global (but client-side) state of toasts.
+ */
 "use client"
 
 // Inspired by react-hot-toast library
@@ -8,9 +14,20 @@ import type {
   ToastProps,
 } from "@/components/ui/toast"
 
+// The maximum number of toasts that can be visible at once.
 const TOAST_LIMIT = 1
+// A long delay before removing a dismissed toast from the state, allowing for animations.
 const TOAST_REMOVE_DELAY = 1000000
 
+/**
+ * The shape of a toast object managed by the toaster.
+ * @typedef {object} ToasterToast
+ * @extends {ToastProps}
+ * @property {string} id - A unique ID for the toast.
+ * @property {React.ReactNode} [title] - The title of the toast.
+ * @property {React.ReactNode} [description] - The description of the toast.
+ * @property {ToastActionElement} [action] - An optional action element (e.g., a button).
+ */
 type ToasterToast = ToastProps & {
   id: string
   title?: React.ReactNode
@@ -34,6 +51,15 @@ function genId() {
 
 type ActionType = typeof actionTypes
 
+/**
+ * The different actions that can be dispatched to the toast reducer.
+ * @typedef {(
+ *   { type: 'ADD_TOAST', toast: ToasterToast } |
+ *   { type: 'UPDATE_TOAST', toast: Partial<ToasterToast> } |
+ *   { type: 'DISMISS_TOAST', toastId?: string } |
+ *   { type: 'REMOVE_TOAST', toastId?: string }
+ * )} Action
+ */
 type Action =
   | {
       type: ActionType["ADD_TOAST"]
@@ -52,6 +78,11 @@ type Action =
       toastId?: ToasterToast["id"]
     }
 
+/**
+ * The state shape for the toast system.
+ * @typedef {object} State
+ * @property {ToasterToast[]} toasts - An array of the current toasts.
+ */
 interface State {
   toasts: ToasterToast[]
 }
@@ -74,6 +105,12 @@ const addToRemoveQueue = (toastId: string) => {
   toastTimeouts.set(toastId, timeout)
 }
 
+/**
+ * The reducer function that manages the state of toasts.
+ * @param {State} state - The current state.
+ * @param {Action} action - The action to process.
+ * @returns {State} The new state.
+ */
 export const reducer = (state: State, action: Action): State => {
   switch (action.type) {
     case "ADD_TOAST":
@@ -93,8 +130,6 @@ export const reducer = (state: State, action: Action): State => {
     case "DISMISS_TOAST": {
       const { toastId } = action
 
-      // ! Side effects ! - This could be extracted into a dismissToast() action,
-      // but I'll keep it here for simplicity
       if (toastId) {
         addToRemoveQueue(toastId)
       } else {
@@ -142,6 +177,12 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, "id">
 
+/**
+ * Creates and displays a toast notification.
+ * @param {Toast} props - The properties of the toast to display.
+ * @returns {{id: string, dismiss: () => void, update: (props: ToasterToast) => void}}
+ * An object with functions to control the toast.
+ */
 function toast({ ...props }: Toast) {
   const id = genId()
 
@@ -171,6 +212,14 @@ function toast({ ...props }: Toast) {
   }
 }
 
+/**
+ * The main hook for using the toast system in React components.
+ * @returns {{
+*   toasts: ToasterToast[],
+*   toast: (props: Toast) => {id: string, dismiss: () => void, update: (props: ToasterToast) => void},
+*   dismiss: (toastId?: string) => void
+* }} An object containing the current toasts and functions to create and dismiss them.
+ */
 function useToast() {
   const [state, setState] = React.useState<State>(memoryState)
 

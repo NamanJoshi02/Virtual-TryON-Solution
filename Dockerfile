@@ -1,39 +1,42 @@
-# Stage 1: Install dependencies
-FROM node:20-alpine AS deps
+# Dockerfile for a Next.js application
+
+# STAGE 1: Build the application
+# Use the official Node.js 20 image as a base.
+FROM node:20-slim AS base
+
+# Set the working directory in the container
 WORKDIR /app
-COPY package.json package-lock.json* ./
+
+# Install dependencies required for the build process
+# We use a separate layer for dependencies to leverage Docker's caching mechanism.
+COPY package.json ./
+COPY package-lock.json ./
 RUN npm install
 
-# Stage 2: Build the application
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
+# Copy the rest of the application's source code
 COPY . .
-# Set a build-time argument for the API key if needed for Genkit during build
-# However, it's better to rely on runtime environment variables.
-ENV NEXT_TELEMETRY_DISABLED 1
+
+# Build the Next.js application for production
+# This will create an optimized build in the .next folder.
 RUN npm run build
 
-# Stage 3: Production image
-FROM node:20-alpine AS runner
+
+# STAGE 2: Create the final production image
+# Use a smaller, more secure base image for the final container.
+FROM node:20-slim AS production
+
+# Set the working directory
 WORKDIR /app
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED 1
 
-# If you have a dedicated user for security (recommended)
-# RUN addgroup -g 1001 -S nodejs
-# RUN adduser -S nextjs -u 1001
-# USER nextjs
+# Copy the built application from the 'base' stage
+# This includes the .next folder, public folder, and node_modules.
+COPY --from=base /app/.next ./.next
+COPY --from=base /app/public ./public
+COPY --from=base /app/package.json ./package.json
+COPY --from=base /app/node_modules ./node_modules
 
-COPY --from=builder /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
-
-# Expose the port the app runs on (as defined in your package.json dev script)
-# Your package.json `dev` script uses 9002. For production, Next.js defaults to 3000.
-# We will use the default port 3000 for the production start command.
+# Expose the port that the Next.js application will run on (default is 3000)
 EXPOSE 3000
 
-# The command to start the app
+# Set the command to start the Next.js production server
 CMD ["npm", "start"]
