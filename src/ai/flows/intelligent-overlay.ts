@@ -48,7 +48,7 @@ const intelligentOverlayFlow = ai.defineFlow(
         {media: {url: input.userDataUri}},
       ],
       config: {
-        responseModalities: ['IMAGE'],
+        responseModalities: ['TEXT', 'IMAGE'],
       },
     });
     
