@@ -37,14 +37,14 @@ const prompt = ai.definePrompt({
   name: 'intelligentOverlayPrompt',
   input: {schema: IntelligentOverlayInputSchema},
   output: {schema: IntelligentOverlayOutputSchema},
-  prompt: `You are an AI that specializes in realistically overlaying a clothing item onto a user's image.
-
-  Given a clothing item image and a user image, determine the best placement, size, rotation, opacity, color correction, and/or local distortion of the clothing item to create a realistic "try-on" experience.
-  The final image should be a PNG with a transparent background.
-  Return the final combined image as a base64-encoded PNG image data URI (e.g., 'data:image/png;base64,...').
+  prompt: `Using the user's image and the clothing item image, generate a new image that realistically shows the user wearing the clothing item.
 
   Clothing Item Image: {{media url=clothingItemDataUri}}
   User Image: {{media url=userDataUri}}`,
+  config: {
+    model: 'googleai/gemini-2.0-flash-preview-image-generation',
+    responseModalities: ['IMAGE'],
+  },
 });
 
 const intelligentOverlayFlow = ai.defineFlow(
@@ -54,7 +54,12 @@ const intelligentOverlayFlow = ai.defineFlow(
     outputSchema: IntelligentOverlayOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    const {media} = await ai.generate(prompt.getGenerateOptions(input));
+    if (!media.url) {
+      throw new Error('Image generation failed.');
+    }
+    return {
+      overlayedImage: media.url,
+    };
   }
 );
