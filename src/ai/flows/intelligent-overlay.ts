@@ -33,20 +33,6 @@ export async function intelligentOverlay(input: IntelligentOverlayInput): Promis
   return intelligentOverlayFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'intelligentOverlayPrompt',
-  input: {schema: IntelligentOverlayInputSchema},
-  output: {schema: IntelligentOverlayOutputSchema},
-  prompt: `Using the user's image and the clothing item image, generate a new image that realistically shows the user wearing the clothing item.
-
-  Clothing Item Image: {{media url=clothingItemDataUri}}
-  User Image: {{media url=userDataUri}}`,
-  config: {
-    model: 'googleai/gemini-2.0-flash-preview-image-generation',
-    responseModalities: ['IMAGE'],
-  },
-});
-
 const intelligentOverlayFlow = ai.defineFlow(
   {
     name: 'intelligentOverlayFlow',
@@ -54,8 +40,19 @@ const intelligentOverlayFlow = ai.defineFlow(
     outputSchema: IntelligentOverlayOutputSchema,
   },
   async input => {
-    const {media} = await ai.generate(prompt.getGenerateOptions(input));
-    if (!media.url) {
+    const {media} = await ai.generate({
+      model: 'googleai/gemini-2.0-flash-preview-image-generation',
+      prompt: [
+        {text: `Using the user's image and the clothing item image, generate a new image that realistically shows the user wearing the clothing item.`},
+        {media: {url: input.clothingItemDataUri}},
+        {media: {url: input.userDataUri}},
+      ],
+      config: {
+        responseModalities: ['IMAGE'],
+      },
+    });
+    
+    if (!media || !media.url) {
       throw new Error('Image generation failed.');
     }
     return {
